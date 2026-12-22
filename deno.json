@@ -1,7 +1,7 @@
 {
   "aioVersion": "v1.0.28",
   "title": "spacy",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "client": "electron",
   "build": {
     "targets": [

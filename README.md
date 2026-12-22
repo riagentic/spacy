@@ -4,7 +4,7 @@
   Pick a partition → the 10 biggest folders → click to drill in → open it in your file manager.
 </p>
 <p align="center">
-  <code>v0.1.1</code> · Linux · macOS · Windows · built on <a href="https://github.com/riagentic/aio">aio</a> · <a href="LICENSE">MIT</a>
+  <code>v0.1.2</code> · Linux · macOS · Windows · built on <a href="https://github.com/riagentic/aio">aio</a> · <a href="LICENSE">MIT</a>
 </p>
 
 ![spacy](docs/screenshot.png)
