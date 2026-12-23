@@ -104,8 +104,8 @@ from the wire.
   `waitFor`).
 - Never click a partition card for a _big_ mount in a test (real `du`); drive
   `disk.open(tmpDir)` instead, or click and immediately supersede.
-- `reveal`/"File Manager" is asserted present, never clicked — it opens a real
-  window.
+- `reveal`/"File Manager" opens a real window: click it only inside
+  `withFakeBin("xdg-open", …)` (`src/fake-bin.test.helper.ts`).
 - Live app: `am surface --json` to observe, `am trigger <idx> "<path>" <action>`
   to act.
 - Always dispatch-test methods — rendering initial state proves nothing.

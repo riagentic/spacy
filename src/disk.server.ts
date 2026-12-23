@@ -15,6 +15,7 @@ import {
   type Partition,
   rank,
   reclaimable,
+  revealTarget,
   TOP_N,
   trimSlash,
 } from "./disk.ts";
@@ -180,10 +181,9 @@ export const scanFolders = async (
  * window, and rejects when the opener fails.
  */
 export const revealInFileManager = async (path: string): Promise<void> => {
-  const info = await Deno.stat(path).catch(() => null);
-  if (!info?.isDirectory) throw new Error(`not a folder: ${path}`);
+  if (!(await Deno.stat(path)).isDirectory) {
+    throw new Error(`not a folder: ${path}`);
+  }
   const { openExternal } = await import("aio/server");
-  await openExternal(
-    Deno.build.os === "windows" ? path.replaceAll("/", "\\") : path,
-  );
+  await openExternal(revealTarget(path, Deno.build.os));
 };

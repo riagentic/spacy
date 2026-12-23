@@ -152,6 +152,10 @@ Deno.test("revealInFileManager: refuses anything that is not a folder", async ()
   const { revealInFileManager } = await import("./disk.server.ts");
   await assertRejects(
     () => revealInFileManager("/nonexistent-spacy-path"),
+    Deno.errors.NotFound,
+  );
+  await assertRejects(
+    () => revealInFileManager(new URL(import.meta.url).pathname),
     Error,
     "not a folder",
   );

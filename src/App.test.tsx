@@ -5,6 +5,7 @@ import { assert } from "@std/assert";
 import { testUI, type UISurfaceNode } from "aio/testing";
 import App from "./App.tsx";
 import { disk } from "./cell.ts";
+import { withFakeBin } from "./fake-bin.test.helper.ts";
 
 const fixture = async () => {
   const root = await Deno.makeTempDir({ prefix: "spacy-ui-" });
@@ -96,16 +97,24 @@ testUI(
 
 testUI(
   App,
-  "offers the file manager for the current folder too",
+  "File Manager opens exactly the folder it sits on",
   async (ui) => {
     const root = await fixture();
     await disk.refresh();
     await disk.open(root);
     await ui.settle();
 
-    // present, and deliberately not clicked — it would open a real window
-    assert(names(ui, "Trail").includes("reveal-here"));
-    assert(ui.Trail["reveal-here"].text === "File Manager");
+    // A stand-in opener records its argument — the real one opens a window.
+    const opened = `${root}/opened`;
+    await Deno.writeTextFile(opened, "");
+    const openedPath = () => Deno.readTextFileSync(opened);
+    await withFakeBin("xdg-open", `printf %s "$1" > "${opened}"`, async () => {
+      ui.Trail["reveal-here"].click();
+      await ui.waitFor(() => openedPath() === root);
+      ui.Folders["reveal-big"].click();
+      await ui.waitFor(() => openedPath() === `${root}/big`);
+    });
+    assert(disk.error === null, String(disk.error));
 
     await Deno.remove(root, { recursive: true });
   },

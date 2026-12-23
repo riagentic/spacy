@@ -3,6 +3,7 @@
 ## Unreleased
 
 - List network shares whose name contains a space
+- macOS: "File Manager" on an app bundle shows it instead of starting it
 
 ## v0.1.2 (2026-12-22)
 

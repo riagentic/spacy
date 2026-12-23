@@ -199,6 +199,19 @@ export const parseDu = (
   );
 };
 
+/**
+ * What to hand the desktop's opener so it SHOWS `path`. macOS `open` starts a
+ * bundle (`Foo.app`) instead of showing it, and any folder with an extension
+ * may be one, so there its parent is shown. Windows wants `\\`.
+ */
+export const revealTarget = (path: string, os: string): string => {
+  if (os === "windows") return path.replaceAll("/", "\\");
+  const dir = trimSlash(path);
+  return os === "darwin" && /[^/]\.[^/]+$/.test(dir)
+    ? dir.slice(0, dir.lastIndexOf("/")) || "/"
+    : path;
+};
+
 /** The partition a path lives on — the longest mount that prefixes it. */
 export const mountOf = (
   path: string,

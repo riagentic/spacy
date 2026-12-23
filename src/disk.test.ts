@@ -9,6 +9,7 @@ import {
   parseDu,
   parseMount,
   parseWinDisks,
+  revealTarget,
   trailOf,
 } from "./disk.ts";
 import { formatBytes, formatShare, share } from "./format.ts";
@@ -248,6 +249,18 @@ Deno.test("isAbsolute: POSIX and drive roots, never a flag or relative", () => {
     false,
     false,
   ]);
+});
+
+Deno.test("revealTarget: shows a macOS bundle's parent, never starts it", () => {
+  const mac = (path: string) => revealTarget(path, "darwin");
+  assertEquals(mac("/Applications/Foo.app"), "/Applications");
+  assertEquals(mac("/Applications/Foo.app/"), "/Applications");
+  assertEquals(mac("/Foo.app"), "/");
+  assertEquals(mac("/Users/me/.config"), "/Users/me/.config");
+  assertEquals(mac("/Users/me/code"), "/Users/me/code");
+  assertEquals(mac("/"), "/");
+  assertEquals(revealTarget("/opt/Foo.app", "linux"), "/opt/Foo.app");
+  assertEquals(revealTarget("C:/Users/me", "windows"), "C:\\Users\\me");
 });
 
 const PARTS = parseDf(DF);
