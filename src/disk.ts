@@ -80,8 +80,9 @@ export const isReclaimable = (p: Partition): boolean =>
   !(p.fstype.startsWith("fuse.") && p.free === 0);
 
 // `df -PT -B1`: POSIX mode guarantees one record per line —
-// device fstype total used free capacity% mount (the mount may contain spaces).
-const DF_LINE = /^(\S+)\s+(\S+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)%\s+(\S.*)$/;
+// device fstype total used free capacity% mount (device and mount may contain
+// spaces: a network share is `//nas/My Share`).
+const DF_LINE = /^(\S.*?)\s+(\S+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)%\s+(\S.*)$/;
 
 /** Any OS's partition records → the reclaimable ones, deduped by mount, mount-ordered. */
 export const reclaimable = (ps: readonly Partition[]): Partition[] =>

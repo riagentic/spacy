@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- List network shares whose name contains a space
+
 ## v0.1.2 (2026-12-22)
 
 - Move to aio 1.0.28, with Electron 44.11.5

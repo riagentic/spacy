@@ -41,6 +41,18 @@ Deno.test("parseDf: mounts may contain spaces", () => {
   assertEquals(usb.free, 800398934016);
 });
 
+Deno.test("parseDf: network shares may contain spaces", () => {
+  const line = "//nas/My Share cifs 1000 600 400 60% /mnt/My Share";
+  assertEquals(parseDf(line), [{
+    device: "//nas/My Share",
+    fstype: "cifs",
+    mount: "/mnt/My Share",
+    total: 1000,
+    used: 600,
+    free: 400,
+  }]);
+});
+
 // Everything a real desktop mounts that you can never free a byte on.
 const NOISE =
   `Filesystem            Type                      1B-blocks         Used    Available Capacity Mounted on
