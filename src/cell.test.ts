@@ -3,6 +3,7 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { testCell } from "aio/testing";
 import { disk } from "./cell.ts";
+import { withFakeBin } from "./fake-bin.test.helper.ts";
 
 /** tmp/ big(600 KB) · mid(60 KB) · small(6 KB) · nested/deep(30 KB) */
 const fixture = async () => {
@@ -146,6 +147,98 @@ Deno.test("scanFolders: an aborted scan kills du and rejects", async () => {
   const scanning = scanFolders("/", abort.signal); // minutes on a big disk
   abort.abort();
   await assertRejects(() => scanning);
+});
+
+testCell(
+  disk,
+  "open: an incomplete scan keeps its results and says so",
+  async (t) => {
+    await withFakeBin(
+      "du",
+      "printf '9\\t/x/a\\n9\\t/x\\n'; echo 'du: /x/b: denied' >&2; exit 1",
+      () => t.send.open("/x"),
+    );
+    t.expect.state((s) => s.partial && s.error === null);
+    t.expect.state((s) => s.entries.map((e) => e.name).join() === "a");
+    await t.send.cancel();
+    t.expect.state((s) => s.partial === false);
+  },
+);
+
+testCell(
+  disk,
+  "refresh: leaves a folder whose partition is gone",
+  async (t) => {
+    const df = (mount: string) => `echo "/dev/x ext4 100 60 40 60% ${mount}"`;
+    await withFakeBin("df", df("/usb"), () => t.send.refresh());
+    await withFakeBin(
+      "du",
+      "printf '9\\t/usb/a\\n'",
+      () => t.send.open("/usb"),
+    );
+    t.expect.state((s) => s.mount === "/usb" && s.entries.length === 1);
+    await withFakeBin("df", df("/other"), () => t.send.refresh());
+    t.expect.state((s) =>
+      s.path === null && s.mount === null && s.entries.length === 0
+    );
+  },
+);
+
+Deno.test("listPartitions: gives up on a df that never answers", async () => {
+  const { listPartitions } = await import("./disk.server.ts");
+  await withFakeBin("df", "exec sleep 30", async () => {
+    await assertRejects(() => listPartitions(200), Error, "timed out");
+  });
+});
+
+// The macOS and Windows scans use only portable calls, so they run here too.
+Deno.test("macPartitions: sizes each volume, skips one it cannot measure", async () => {
+  const { macPartitions } = await import("./disk.server.ts");
+  await withFakeBin(
+    "mount",
+    "echo '/dev/d1 on / (apfs, local)'; echo '/dev/d2 on /nonexistent-spacy-path (apfs, local)'",
+    async () => {
+      const parts = await macPartitions(new AbortController().signal);
+      assertEquals(parts.map((p) => p.mount), ["/"]);
+      assertEquals(parts[0].total >= parts[0].used + parts[0].free, true);
+    },
+  );
+});
+
+Deno.test("winScan: sums each subfolder, never follows a link", async () => {
+  const { winScan } = await import("./disk.server.ts");
+  const root = await fixture();
+  await Deno.symlink(`${root}/big`, `${root}/small/link`);
+  const { entries, partial } = await winScan(
+    root,
+    new AbortController().signal,
+  );
+  const kb = Object.fromEntries(entries.map((e) => [e.name, e.size / 1024]));
+  assertEquals(kb, { big: 600, mid: 60, small: 6, nested: 30 });
+  assertEquals(partial, false);
+  await Deno.remove(root, { recursive: true });
+});
+
+Deno.test({
+  name: "winScan: reports a subfolder it cannot read",
+  ignore: Deno.uid() === 0, // root reads everything
+  fn: async () => {
+    const { winScan } = await import("./disk.server.ts");
+    const root = await fixture();
+    await Deno.chmod(`${root}/nested/deep`, 0);
+    const scan = await winScan(root, new AbortController().signal);
+    assertEquals(scan.partial, true);
+    assertEquals(scan.entries.length, 4);
+    await Deno.chmod(`${root}/nested/deep`, 0o755);
+    await Deno.remove(root, { recursive: true });
+  },
+});
+
+Deno.test("winScan: an aborted walk rejects", async () => {
+  const { winScan } = await import("./disk.server.ts");
+  const root = await fixture();
+  await assertRejects(() => winScan(root, AbortSignal.abort()));
+  await Deno.remove(root, { recursive: true });
 });
 
 Deno.test("revealInFileManager: refuses anything that is not a folder", async () => {

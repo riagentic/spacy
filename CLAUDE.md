@@ -71,8 +71,9 @@ view. `cancelOn: { open: ["self", "disk:cancel"] }` aborts the running `open`
 `long:
 ["open"]` lifts the method timeout — `du` on a full partition can take
 minutes, the UI shows `scanning …`. `df` is raced against a 10 s deadline (a
-dead NFS/CIFS mount blocks it forever). `args:` refuses any non-absolute path
-from the wire.
+dead NFS/CIFS mount blocks it forever). `du` that could not read everything sets
+`partial`, which the UI shows. `args:` refuses any non-absolute path from the
+wire.
 
 ## 🧭 Conventions that bite
 

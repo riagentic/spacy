@@ -6,6 +6,8 @@ import { button, c, clip, fill, mono, t, track } from "./theme.ts";
 
 type Props = {
   entries: readonly Entry[];
+  /** Something in this folder could not be read. */
+  partial: boolean;
   /** Size of the partition, for the "x% of disk" column. */
   partitionTotal: number;
   scanning: boolean;
@@ -27,10 +29,16 @@ const Note = ({ text }: { text: string }) => (
 );
 
 export function Folders(
-  { entries, partitionTotal, scanning, onOpen, onReveal }: Props,
+  { entries, partial, partitionTotal, scanning, onOpen, onReveal }: Props,
 ) {
   if (scanning) return <Note text="scanning…" />;
-  if (entries.length === 0) return <Note text="No sub-folders here." />;
+  if (entries.length === 0) {
+    return (
+      <Note
+        text={partial ? "This folder can't be read." : "No sub-folders here."}
+      />
+    );
+  }
 
   const biggest = entries[0].size;
   return (
@@ -117,6 +125,14 @@ export function Folders(
           </button>
         </div>
       ))}
+      {partial && (
+        <div
+          t="partial"
+          style={{ color: c.dim, fontSize: t.sm, padding: "0.45rem 0.6rem" }}
+        >
+          Some folders can't be read, so sizes may be too small.
+        </div>
+      )}
     </div>
   );
 }

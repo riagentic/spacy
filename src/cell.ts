@@ -22,6 +22,8 @@ type DiskState = {
   path: string | null;
   /** The TOP_N biggest folders directly inside `path`, largest first. */
   entries: Entry[];
+  /** Part of `path` could not be read: `entries` may be incomplete. */
+  partial: boolean;
   scanning: boolean;
   error: string | null;
 };
@@ -31,6 +33,7 @@ const initial: DiskState = {
   mount: null,
   path: null,
   entries: [],
+  partial: false,
   scanning: false,
   error: null,
 };
@@ -78,6 +81,7 @@ export const disk = cell("disk", {
           s.mount = null;
           s.path = null;
           s.entries = [];
+          s.partial = false;
         }
       } catch (e) {
         fail(s, "refresh", e);
@@ -90,13 +94,19 @@ export const disk = cell("disk", {
       // and ↑ Up stay consistent instead of inheriting an unrelated mount.
       s.mount = mountOf(path, s.partitions) ?? path;
       s.entries = [];
+      s.partial = false;
       s.scanning = true;
       s.error = null;
       try {
         const io = await import("./disk.server.ts");
-        const entries = await io.scanFolders(path, s.$signal, TOP_N);
+        const { entries, partial } = await io.scanFolders(
+          path,
+          s.$signal,
+          TOP_N,
+        );
         if (s.$signal.aborted) return; // superseded — the newer call owns state
         s.entries = entries;
+        s.partial = partial;
         s.scanning = false;
       } catch (e) {
         if (s.$signal.aborted) return;
@@ -122,6 +132,7 @@ export const disk = cell("disk", {
       s.mount = null;
       s.path = null;
       s.entries = [];
+      s.partial = false;
       s.scanning = false;
       s.error = null;
     },

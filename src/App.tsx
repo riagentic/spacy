@@ -9,7 +9,7 @@ import { Trail } from "./ui/Trail.tsx";
 import { button, c, card, clip, t } from "./ui/theme.ts";
 
 export default function App() {
-  const { mount, path, partitions, entries, scanning, error } = disk;
+  const { mount, path, partitions, entries, partial, scanning, error } = disk;
   const partition = partitions.find((p) => p.mount === mount) ?? null;
   const up = mount && path ? parentOf(path, mount) : null;
 
@@ -104,6 +104,7 @@ export default function App() {
             />
             <Folders
               entries={entries}
+              partial={partial}
               partitionTotal={partition?.total ?? 0}
               scanning={scanning}
               onOpen={(p) => disk.open(p)}

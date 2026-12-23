@@ -56,7 +56,7 @@ testUI(App, "selecting a partition explores it", async (ui) => {
   // A new navigation supersedes a running scan — no stale results, no waiting.
   await disk.open(root);
   await ui.expectCell(disk, (s) => s.path === root && s.scanning === false);
-  assert(disk.mount === smallest.mount || disk.mount !== null);
+  assert(root.startsWith(disk.mount ?? "none"), String(disk.mount));
 
   await Deno.remove(root, { recursive: true });
 });
@@ -155,6 +155,35 @@ testUI(App, "a failed scan is shown, not swallowed", async (ui) => {
   await disk.open("/nonexistent-spacy-path");
   await ui.settle();
   assert(ui.App.error.text.includes("du failed"), ui.App.error.text);
+});
+
+testUI(App, "an unreadable folder never looks empty", async (ui) => {
+  const denied = "echo 'du: denied' >&2; exit 1";
+  await withFakeBin(
+    "du",
+    `printf '0\\t/x\\n'; ${denied}`,
+    () => disk.open("/x"),
+  );
+  await ui.settle();
+  assert(ui.html().includes("be read."), ui.html());
+  assert(!ui.html().includes("No sub-folders"));
+
+  await withFakeBin(
+    "du",
+    `printf '9\\t/x/a\\n'; ${denied}`,
+    () => disk.open("/x"),
+  );
+  await ui.settle();
+  assert(names(ui, "Folders").includes("open-a"));
+  assert(ui.html().includes("sizes may be too small"));
+});
+
+testUI(App, "an empty folder says so", async (ui) => {
+  const root = await Deno.makeTempDir({ prefix: "spacy-ui-" });
+  await disk.open(root);
+  await ui.settle();
+  assert(ui.html().includes("No sub-folders here."));
+  await Deno.remove(root, { recursive: true });
 });
 
 testUI(App, "⟳ Refresh measures the partitions", async (ui) => {

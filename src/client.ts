@@ -18,6 +18,9 @@ if (!url) {
 log.info("cli", `connecting to ${url}`);
 // Bounded: a dead URL fails with a message instead of hanging forever.
 const app = connectCli(url, { readyTimeoutMs: 10_000 });
-await app.ready;
+await app.ready.catch((e: unknown) => {
+  log.error("cli", `cannot connect: ${e instanceof Error ? e.message : e}`);
+  Deno.exit(1);
+});
 log.info("cli", "state:", { state: app.state });
 app.subscribe(() => log.info("cli", "state:", { state: app.state }));

@@ -15,6 +15,9 @@ export type Partition = {
 
 export type Entry = { path: string; name: string; size: number };
 
+/** `partial`: something inside could not be read, so sizes may be too small. */
+export type Scan = { entries: Entry[]; partial: boolean };
+
 /** How many folders a scan reports — "top 10" per .katana/app.md. */
 export const TOP_N = 10;
 
@@ -211,6 +214,14 @@ export const revealTarget = (path: string, os: string): string => {
     ? dir.slice(0, dir.lastIndexOf("/")) || "/"
     : path;
 };
+
+/**
+ * How many things a failed `df`/`du` could not read, from its stderr. An
+ * AppImage that crashed leaves a dead `/tmp/.mount_…` behind: never listed, so
+ * never worth a warning. A failure without a message still counts as one.
+ */
+export const unreadable = (stderr: string): number =>
+  stderr.trim().split("\n").filter((l) => !l.includes("/tmp/.mount_")).length;
 
 /** The partition a path lives on — the longest mount that prefixes it. */
 export const mountOf = (

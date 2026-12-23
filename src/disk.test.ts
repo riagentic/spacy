@@ -11,8 +11,10 @@ import {
   parseWinDisks,
   revealTarget,
   trailOf,
+  unreadable,
 } from "./disk.ts";
 import { formatBytes, formatShare, share } from "./format.ts";
+import { c, usageColor } from "./ui/theme.ts";
 
 const DF =
   `Filesystem     Type     1B-blocks          Used     Available Capacity Mounted on
@@ -261,6 +263,19 @@ Deno.test("revealTarget: shows a macOS bundle's parent, never starts it", () => 
   assertEquals(mac("/"), "/");
   assertEquals(revealTarget("/opt/Foo.app", "linux"), "/opt/Foo.app");
   assertEquals(revealTarget("C:/Users/me", "windows"), "C:\\Users\\me");
+});
+
+Deno.test("unreadable: counts messages, ignores dead AppImage mounts", () => {
+  const dead = "df: /tmp/.mount_fooAbC: Transport endpoint is not connected";
+  assertEquals(unreadable(dead), 0);
+  assertEquals(unreadable(`${dead}\ndu: '/root': Permission denied\n`), 1);
+  assertEquals(unreadable(""), 1);
+});
+
+Deno.test("usageColor: calm, warning at 70%, critical at 90%", () => {
+  assertEquals([0, 69].map(usageColor), [c.accent, c.accent]);
+  assertEquals([70, 89].map(usageColor), ["#fbbf24", "#fbbf24"]);
+  assertEquals([90, 100].map(usageColor), [c.danger, c.danger]);
 });
 
 const PARTS = parseDf(DF);

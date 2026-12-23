@@ -2,8 +2,10 @@
 
 ## Unreleased
 
+- Say so when a folder can't be read, instead of showing it as empty, and log it
 - List network shares whose name contains a space
 - macOS: "File Manager" on an app bundle shows it instead of starting it
+- The command-line client reports a failed connection and exits
 
 ## v0.1.2 (2026-12-22)
 
