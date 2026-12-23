@@ -21,8 +21,8 @@ code in this repository.
   (`Get-CimInstance`, a directory walk). Paths are `/` everywhere; a drive root
   is `C:/`.
 - 🔒 **Read-only by construction.** Only measure/show commands ever run;
-  `src/cell.test.ts` fails the build if any source file reaches for a
-  destructive API.
+  `src/cell.test.ts` fails the build if any source file uses a Deno API, `node:`
+  import or command outside its short allowlist.
 
 ## ⚙️ Commands
 

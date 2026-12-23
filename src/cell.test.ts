@@ -1,6 +1,6 @@
 // Cell tests — real `df`/`du` against a temp tree, so what passes here is what
 // the app does on a real disk (dep/aio/docs/testing/cell-testing.md).
-import { assert, assertEquals, assertRejects } from "@std/assert";
+import { assertEquals, assertRejects } from "@std/assert";
 import { testCell } from "aio/testing";
 import { disk } from "./cell.ts";
 import { withFakeBin } from "./fake-bin.test.helper.ts";
@@ -254,11 +254,44 @@ Deno.test("revealInFileManager: refuses anything that is not a folder", async ()
   );
 });
 
-// The Safety kata (.katana/app.md), enforced mechanically: no source file of the
-// app may reach for a destructive API or spawn a destructive command. A future
-// "just add a delete button" fails here before it ever meets a user's disk.
-const DESTRUCTIVE =
-  /Deno\.(remove|truncate|writeFile|writeTextFile|rename|create|mkdir)\b|"(rm|rmdir|unlink|shred|dd|mv|mkfs|trash-put)"/;
+// The Safety kata (.katana/app.md), enforced mechanically. An allowlist, so a
+// NEW way to write or delete fails too: only these Deno APIs, this one `node:`
+// import and these commands may appear in the app's source. A future "just add a
+// delete button" fails here before it ever meets a user's disk.
+const SAFE_DENO = /^Deno\.(args|build|Command|exit|lstat|readDir|stat)\b/;
+const SAFE_NODE = 'const { statfs } = await import("node:fs/promises")';
+const SAFE_COMMAND = /^stdoutOf\(\s*"(df|du|mount|powershell)"/;
+
+const violations = (source: string): string[] => {
+  const code = source
+    .replaceAll(/^\s*(\/\/|\/?\*).*$/gm, "") // whole-line comments
+    .replaceAll(SAFE_NODE, "")
+    .replace("new Deno.Command(cmd, {", ""); // the one spawn, inside stdoutOf
+  const each = (word: RegExp, safe: RegExp) =>
+    [...code.matchAll(word)]
+      .map((m) => code.slice(m.index, m.index + 60))
+      .filter((at) => !safe.test(at));
+  return [
+    ...each(/\bDeno\b/g, SAFE_DENO),
+    ...each(/\bstdoutOf\(/g, SAFE_COMMAND),
+    ...each(/\bnode:|\bDeno\.Command\b|\b(runCommand|spawn)\b/g, /^$/),
+  ];
+};
+
+Deno.test("safety: the check itself catches every way to write or delete", () => {
+  [
+    'Deno.remove("/x")',
+    'Deno.removeSync("/x")',
+    'Deno.open("/x", { write: true })',
+    'Deno["remove"]("/x")',
+    "const { remove } = Deno;",
+    'import { rm } from "node:fs/promises";',
+    'new Deno.Command("rm", { args: ["/x"] })',
+    'stdoutOf("sh", ["-c", "rm /x"])',
+    'spawn("rm", ["/x"])',
+  ].forEach((bad) => assertEquals(violations(bad).length > 0, true, bad));
+  assertEquals(violations('// no Deno APIs\nstdoutOf("du", [])'), []);
+});
 
 Deno.test("safety: no source file can delete, write or move anything", async () => {
   const offenders: string[] = [];
@@ -267,9 +300,7 @@ Deno.test("safety: no source file can delete, write or move anything", async () 
       const path = `${dir}/${e.name}`;
       if (e.isDirectory) await walk(path);
       else if (/\.tsx?$/.test(e.name) && !e.name.includes(".test.")) {
-        if (DESTRUCTIVE.test(await Deno.readTextFile(path))) {
-          offenders.push(path);
-        }
+        offenders.push(...violations(await Deno.readTextFile(path)));
       }
     }
   };
@@ -278,11 +309,6 @@ Deno.test("safety: no source file can delete, write or move anything", async () 
 });
 
 Deno.test("safety: the cell exposes measure/show verbs only", () => {
-  const verbs = ["refresh", "open", "reveal", "cancel"];
-  verbs.forEach((v) =>
-    assert(
-      typeof (disk as unknown as Record<string, unknown>)[v] === "function",
-    )
-  );
-  assert(!verbs.some((v) => /delete|remove|trash|clean|purge|wipe/i.test(v)));
+  const methods = Object.keys(disk).filter((k) => k !== "__aio" && k !== "fx");
+  assertEquals(methods.sort(), ["cancel", "open", "refresh", "reveal"]);
 });
