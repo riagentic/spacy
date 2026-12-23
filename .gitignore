@@ -2,5 +2,7 @@
 dist/
 node_modules/
 dep/
+.env
+.katana/_*.md
 *.sqlite
 *.AppImage

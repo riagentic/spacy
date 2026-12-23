@@ -1,1 +1,0 @@
-/home/dev/.katana/_aio.md
