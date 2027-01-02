@@ -1,11 +1,11 @@
-<h1 align="center">spacy</h1>
-<p align="center">
-  <b>Where your disk space went.</b><br>
-  Pick a partition → the 10 biggest folders → click to drill in → open it in your file manager.
-</p>
-<p align="center">
-  <code>v0.1.2</code> · Linux · macOS · Windows · built on <a href="https://github.com/riagentic/aio">aio</a> · <a href="LICENSE">MIT</a>
-</p>
+<img src="src/icon.svg" width="96" align="right" alt="">
+
+# spacy
+
+**Where your disk space went.** Pick a partition, see the 10 biggest folders,
+click to drill in, open one in your file manager.
+
+For Linux, macOS and Windows. Built on [aio](https://github.com/riagentic/aio).
 
 ![spacy](docs/screenshot.png)
 
